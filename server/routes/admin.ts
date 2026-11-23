@@ -284,6 +284,7 @@ adminRouter.get("/admin/sessions/:token", requireAdminAuth, async (req, res) => 
     createdAt: session.createdAt.toISOString(),
     updatedAt: session.updatedAt.toISOString(),
     completedAt: session.completedAt?.toISOString(),
+    deepDiveCompletedAt: session.deepDiveCompletedAt?.toISOString(),
     lastActivityAt: session.lastActivityAt.toISOString(),
     consent: {
       given: session.consentGiven,

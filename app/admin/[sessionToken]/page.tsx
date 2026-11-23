@@ -8,7 +8,7 @@ import { AdminBadge, type AdminBadgeTone } from "@/components/admin/AdminBadge";
 import { AdminTimestamp } from "@/components/admin/AdminTimestamp";
 import { useAdminAuth } from "@/components/admin/AdminAuthGate";
 import { statusSummary, tierName, tierWithPrice, timeAgo } from "@/components/admin/adminFormat";
-import { describeAd } from "@/lib/admin/metaAds";
+import { describeAd, filledUtm, isUnfilledPlaceholder } from "@/lib/admin/metaAds";
 import { RIASEC_COLORS } from "@/components/RiasecRadarChart";
 import {
   AdminAuthError,
@@ -57,6 +57,48 @@ function prettifyTraitKey(key: string): string {
   return key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
+/** An ad field: the value, "Not filled in by Meta" for a raw {{placeholder}}, or "—" */
+function adField(value: string | undefined, raw?: string | null): string {
+  if (value) return value;
+  return isUnfilledPlaceholder(raw) ? "Not filled in by Meta" : "—";
+}
+
+/**
+ * Which tests the child has taken - the 36-question interest test, then the
+ * Deep-Dive's 3 tests - as one line ("Interest test + Deep-Dive (3/3)") and
+ * the steps still open, for the end of the activity timeline.
+ */
+function testsTaken(data: AdminSessionDetail): { summary: string; open: string[] } {
+  const scores = (data.moduleScores ?? {}) as Record<string, unknown>;
+  const done = DEEP_DIVE_MODULES.filter((m) => Boolean(scores[m.scoresKey]));
+  const notDone = DEEP_DIVE_MODULES.filter((m) => !scores[m.scoresKey]);
+  const interestDone = Boolean(data.completedAt);
+  const total = DEEP_DIVE_MODULES.length;
+
+  const open: string[] = [];
+  if (!interestDone) {
+    open.push(
+      data.answeredCount > 0
+        ? `Interest test not finished · ${data.answeredCount}/${data.totalQuestions} answered`
+        : "Interest test not started",
+    );
+  }
+  if (done.length === 0) {
+    open.push(interestDone ? "Deep-Dive not started" : "Deep-Dive not started (needs the interest test first)");
+  } else if (done.length < total) {
+    open.push(`Deep-Dive not finished · still to do: ${notDone.map((m) => m.label).join(", ")}`);
+  }
+
+  const summary = !interestDone
+    ? "No test finished yet"
+    : done.length === 0
+      ? "Interest test only"
+      : done.length < total
+        ? `Interest test + Deep-Dive (${done.length}/${total})`
+        : `Interest test + Deep-Dive (${total}/${total})`;
+  return { summary, open };
+}
+
 interface TimelineEvent {
   label: string;
   iso: string;
@@ -96,7 +138,23 @@ function buildTimeline(data: AdminSessionDetail): TimelineEvent[] {
   }
 
   if (data.completedAt) {
-    events.push({ label: "Test completed", iso: data.completedAt, tone: "ok" });
+    events.push({
+      label: "Interest test completed",
+      iso: data.completedAt,
+      tone: "ok",
+      detail: `RIASEC · ${data.totalQuestions} questions`,
+    });
+  }
+
+  // The Deep-Dive's finish time comes from an API that sends it; per-test
+  // times aren't recorded, so the 3 tests are named together.
+  if (data.deepDiveCompletedAt) {
+    events.push({
+      label: "Deep-Dive completed",
+      iso: data.deepDiveCompletedAt,
+      tone: "ok",
+      detail: `all ${DEEP_DIVE_MODULES.length} tests: ${DEEP_DIVE_MODULES.map((m) => m.label).join(", ")}`,
+    });
   }
 
   for (const order of data.orders) {
@@ -204,6 +262,7 @@ function SessionDetail({
 }) {
   const messages = data.whatsappMessages ?? [];
   const calls = data.counsellorCalls ?? [];
+  const tests = testsTaken(data);
   const status = statusSummary(data);
   const paidOrders = data.orders.filter((o) => o.status === "PAID");
   const paidTotal = paidOrders.reduce((sum, o) => sum + o.amount, 0) / 100;
@@ -326,7 +385,10 @@ function SessionDetail({
       {/* ------------------------------------------- the rest, on demand */}
       <h2 className="mt-12 text-note font-medium text-text-muted">More details</h2>
       <div className="mt-3 divide-y divide-hairline rounded-xl border border-hairline bg-surface">
-        <Section title="Activity timeline" summary={`${timeline.length} events`}>
+        <Section title="Activity timeline" summary={tests.summary}>
+          <p className="mb-4 rounded-lg bg-surface-sunk px-3 py-2 text-note text-text">
+            <span className="font-semibold">Tests taken:</span> {tests.summary}
+          </p>
           <ol className="space-y-3">
             {timeline.map((event, i) => (
               <li key={`${event.label}-${event.iso}-${i}`} className="flex items-baseline justify-between gap-4 text-note">
@@ -337,6 +399,22 @@ function SessionDetail({
                 <span className="shrink-0 text-text-muted">
                   <AdminTimestamp iso={event.iso} />
                 </span>
+              </li>
+            ))}
+            {/* All 3 done but no finish time (an API older than deepDiveCompletedAt) */}
+            {!data.deepDiveCompletedAt && tests.summary.endsWith(`(${DEEP_DIVE_MODULES.length}/${DEEP_DIVE_MODULES.length})`) && (
+              <li className="flex items-baseline justify-between gap-4 text-note">
+                <span className="text-ok-700">
+                  Deep-Dive completed
+                  <span className="text-text-muted"> · {DEEP_DIVE_MODULES.map((m) => m.label).join(", ")}</span>
+                </span>
+                <span className="shrink-0 text-text-muted">time not recorded</span>
+              </li>
+            )}
+            {/* Still open, after everything that happened */}
+            {tests.open.map((step) => (
+              <li key={step} className="flex items-baseline justify-between gap-4 text-note">
+                <span className="text-text-muted">○ {step}</span>
               </li>
             ))}
           </ol>
@@ -439,10 +517,16 @@ function SessionDetail({
           <dl className="space-y-2 text-note">
             <Row label="Source">{data.utm.source ?? "—"}</Row>
             <Row label="Medium">{data.utm.medium ?? "—"}</Row>
-            <Row label="Ad set">{describeAd(data.utm.content, data.utm.term).adSet ?? "—"}</Row>
-            <Row label="Ad">{describeAd(data.utm.content, data.utm.term).ad ?? "—"}</Row>
-            <Row label="Ad ID">{describeAd(data.utm.content, data.utm.term).id ?? "—"}</Row>
-            <Row label="Campaign">{data.utm.campaign ?? "—"}</Row>
+            <Row label="Ad set">{adField(describeAd(data.utm.content, data.utm.term).adSet, data.utm.term)}</Row>
+            <Row label="Ad">{adField(describeAd(data.utm.content, data.utm.term).ad, data.utm.content)}</Row>
+            <Row label="Ad ID">{adField(describeAd(data.utm.content, data.utm.term).id, data.utm.content)}</Row>
+            <Row label="Campaign">{adField(filledUtm(data.utm.campaign), data.utm.campaign)}</Row>
+            {[data.utm.term, data.utm.content, data.utm.campaign].some(isUnfilledPlaceholder) && (
+              <p className="rounded-lg bg-surface-sunk px-3 py-2 text-text-secondary">
+                Meta didn&apos;t fill in the ad names for this visit. It does that only on a paid ad click, so this
+                link was most likely a shared copy of the ad post or an Ads Manager preview.
+              </p>
+            )}
             <Row label="Reminder 2h">{data.reminders.sent2h ? <AdminTimestamp iso={data.reminders.sent2h} /> : "Not sent"}</Row>
             <Row label="Reminder 24h">{data.reminders.sent24h ? <AdminTimestamp iso={data.reminders.sent24h} /> : "Not sent"}</Row>
             <Row label="Reminder 72h">{data.reminders.sent72h ? <AdminTimestamp iso={data.reminders.sent72h} /> : "Not sent"}</Row>

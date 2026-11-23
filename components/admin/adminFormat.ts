@@ -4,7 +4,7 @@
  */
 
 import type { AdminBadgeTone } from "@/components/admin/AdminBadge";
-import { describeAd } from "@/lib/admin/metaAds";
+import { describeAd, filledUtm } from "@/lib/admin/metaAds";
 import type { AdminSessionRow } from "@/lib/api/admin";
 import { formatInr, TIER_OPTIONS } from "@/lib/pricing";
 
@@ -115,7 +115,7 @@ export function sourceSummary(attribution: AdminSessionRow["attribution"]): {
   const source = attribution.utmSource?.trim();
   const medium = attribution.utmMedium?.trim();
   const ad = describeAd(attribution.utmContent, attribution.utmTerm).label;
-  const campaignName = attribution.utmCampaign?.trim() || undefined;
+  const campaignName = filledUtm(attribution.utmCampaign);
   const campaign = ad ?? (campaignName ? `Campaign: ${campaignName}` : undefined);
 
   if (source) {

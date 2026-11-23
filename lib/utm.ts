@@ -38,8 +38,10 @@ export function captureUtmParams(search: string): void {
   let any = false;
 
   for (const [key, field] of Object.entries(PARAM_MAP)) {
-    const value = params.get(key);
-    if (value) {
+    const value = params.get(key)?.trim();
+    // "{{adset.name}}" etc.: a Meta placeholder that was never filled in (a
+    // shared ad post or a preview link) - not worth saving as the name.
+    if (value && !/\{\{[^}]*\}\}/.test(value)) {
       found[field] = value;
       any = true;
     }

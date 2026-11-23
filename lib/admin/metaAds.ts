@@ -15,9 +15,25 @@ export const META_ADS: Record<string, { name: string; adSet: string }> = {
   // TODO: the "New Leads ad" in "Parents 32-55 | Metro | HHI | FB+IG" - its ad ID
 };
 
+/**
+ * A UTM value Meta never filled in - "{{adset.name}}", "{{ad.name}}-{{ad.id}}".
+ * Meta swaps these placeholders for real names only on a paid ad click; a
+ * shared copy of the ad post or an Ads Manager preview link carries them
+ * as-is.
+ */
+export function isUnfilledPlaceholder(value?: string | null): boolean {
+  return Boolean(value && /\{\{[^}]*\}\}/.test(value));
+}
+
+/** The value, or undefined when it's empty or an unfilled Meta placeholder */
+export function filledUtm(value?: string | null): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && !isUnfilledPlaceholder(trimmed) ? trimmed : undefined;
+}
+
 /** "New Leads ad-120250200116010677" -> { name: "New Leads ad", id: "120250200116010677" } */
 export function splitAdContent(utmContent?: string | null): { name?: string; id?: string } {
-  const value = utmContent?.trim();
+  const value = filledUtm(utmContent);
   if (!value) return {};
   const match = value.match(/^(.*?)\s*[-_]\s*(\d{8,})$/);
   if (!match) return { name: value };
@@ -38,7 +54,7 @@ export function describeAd(utmContent?: string | null, utmTerm?: string | null):
 } {
   const { name, id } = splitAdContent(utmContent);
   const known = id ? META_ADS[id] : undefined;
-  const adSet = known?.adSet ?? (utmTerm?.trim() || undefined);
+  const adSet = known?.adSet ?? filledUtm(utmTerm);
   const ad = known?.name ?? name;
   const parts = [adSet, ad].filter((part): part is string => Boolean(part));
   const label = [...new Set(parts)].join(" · ") || undefined;

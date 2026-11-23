@@ -100,6 +100,8 @@ export interface AdminSessionDetail {
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
+  /** When the 3rd Deep-Dive test was scored - absent from an API older than this field */
+  deepDiveCompletedAt?: string;
   lastActivityAt: string;
   consent: { given: boolean; consentedAt?: string; version?: string };
   utm: { source?: string; medium?: string; campaign?: string; content?: string; term?: string };
