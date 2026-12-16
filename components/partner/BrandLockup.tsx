@@ -4,7 +4,8 @@ import type { Partner } from "@/lib/partners";
 
 /**
  * The MyLifeCoach wordmark, and on a partner school's pages the school's
- * crest beside it: "MyLifeCoach × [crest]". The crest sits on a white tile so
+ * crest and name beside it: "MyLifeCoach × [crest] Mundle English Medium
+ * School". The name wraps to two lines so it fits a phone's header. The crest sits on a white tile so
  * its yellow, red and blue read the same on the dark hero and the light
  * header. Without a partner it is just the wordmark.
  */
@@ -23,8 +24,8 @@ export function BrandLockup({
   if (!partner) return <Wordmark onDark={onDark} className={className} />;
 
   return (
-    <span className={cn("flex items-center gap-2 sm:gap-3", className)}>
-      <Wordmark onDark={onDark} className="max-sm:text-[1.5rem]" />
+    <span className={cn("flex min-w-0 items-center gap-1.5 sm:gap-3", className)}>
+      <Wordmark onDark={onDark} className="shrink-0 max-sm:text-[1.3rem]" />
       <span aria-hidden="true" className={cn("text-lead font-light", onDark ? "text-on-dark/60" : "text-text-muted")}>
         ×
       </span>
@@ -41,9 +42,18 @@ export function BrandLockup({
           src={partner.logoSrc}
           width={partner.logoWidth}
           height={partner.logoHeight}
-          alt={`${partner.name}, ${partner.city}`}
+          // The name is written out beside it
+          alt=""
           className={cn("w-auto", size === "lg" ? "h-9 sm:h-12" : "h-7 sm:h-8")}
         />
+      </span>
+      <span
+        className={cn(
+          "min-w-0 max-w-[5.5rem] text-[0.7rem] font-semibold leading-tight sm:max-w-[8rem] sm:text-note",
+          onDark ? "text-white" : "text-brand-800",
+        )}
+      >
+        {partner.name}
       </span>
     </span>
   );
