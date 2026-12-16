@@ -19,6 +19,7 @@ import {
   type AdminSessionDetail,
 } from "@/lib/api/admin";
 import { TextField } from "@/components/ui/Field";
+import { isPartnerId, PARTNERS } from "@/lib/partners";
 import { formatInr } from "@/lib/pricing";
 import { DEEP_DIVE_MODULES } from "@/lib/testModules";
 import { formatMobile } from "@/lib/validation";
@@ -513,8 +514,16 @@ function SessionDetail({
           </dl>
         </Section>
 
-        <Section title="Source & reminders" summary={data.utm.source ?? "Direct"}>
+        <Section
+          title="Source & reminders"
+          summary={isPartnerId(data.partner) ? `${PARTNERS[data.partner].shortName} school` : (data.utm.source ?? "Direct")}
+        >
           <dl className="space-y-2 text-note">
+            {isPartnerId(data.partner) && (
+              <Row label="School">
+                {PARTNERS[data.partner].name}, {PARTNERS[data.partner].city}
+              </Row>
+            )}
             <Row label="Source">{data.utm.source ?? "—"}</Row>
             <Row label="Medium">{data.utm.medium ?? "—"}</Row>
             <Row label="Ad set">{adField(describeAd(data.utm.content, data.utm.term).adSet, data.utm.term)}</Row>

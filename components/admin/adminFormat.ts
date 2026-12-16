@@ -6,6 +6,7 @@
 import type { AdminBadgeTone } from "@/components/admin/AdminBadge";
 import { describeAd, filledUtm } from "@/lib/admin/metaAds";
 import type { AdminSessionRow } from "@/lib/api/admin";
+import { isPartnerId, PARTNERS } from "@/lib/partners";
 import { formatInr, TIER_OPTIONS } from "@/lib/pricing";
 
 /** What a session's status means to a person, with progress where it matters. */
@@ -117,6 +118,13 @@ export function sourceSummary(attribution: AdminSessionRow["attribution"]): {
   const ad = describeAd(attribution.utmContent, attribution.utmTerm).label;
   const campaignName = filledUtm(attribution.utmCampaign);
   const campaign = ad ?? (campaignName ? `Campaign: ${campaignName}` : undefined);
+
+  // Registered through a partner school's pages (/mems ...) - that says more
+  // than any tag the link carried
+  if (isPartnerId(attribution.partner)) {
+    const partner = PARTNERS[attribution.partner];
+    return { label: `${partner.shortName} school`, detail: campaign ?? partner.name, tone: "accent" };
+  }
 
   if (source) {
     const platform = SOURCE_NAMES[source.toLowerCase()] ?? titleCase(source);

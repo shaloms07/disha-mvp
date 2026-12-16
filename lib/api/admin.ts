@@ -35,6 +35,9 @@ export interface AdminSessionRow {
     /** The ad set's name (utm_term) - absent from an API older than this field */
     utmTerm?: string | null;
     viaInvite: boolean;
+    /** The partner school's id (lib/partners.ts) this parent registered
+     *  through - absent from an API older than this field */
+    partner?: string | null;
   };
   /** The team's own test registration (lib/admin/testRecords.ts) - only
    *  listed when the dashboard asks for test records */
@@ -105,6 +108,8 @@ export interface AdminSessionDetail {
   lastActivityAt: string;
   consent: { given: boolean; consentedAt?: string; version?: string };
   utm: { source?: string; medium?: string; campaign?: string; content?: string; term?: string };
+  /** The partner school's id (lib/partners.ts), when registered through one */
+  partner?: string;
   reminders: { sent2h?: string; sent24h?: string; sent72h?: string };
   orders: AdminOrderRow[];
   otpEvents: AdminOtpEventRow[];
@@ -174,6 +179,8 @@ export async function fetchAdminDashboard(
     /** YYYY-MM-DD, India time, inclusive */
     from?: string;
     to?: string;
+    /** A partner's id for only its students, "none" for everyone else */
+    partner?: string;
   } = {},
 ): Promise<AdminDashboard> {
   const params = new URLSearchParams();
@@ -184,6 +191,7 @@ export async function fetchAdminDashboard(
   if (options.dir) params.set("dir", options.dir);
   if (options.from) params.set("from", options.from);
   if (options.to) params.set("to", options.to);
+  if (options.partner) params.set("partner", options.partner);
 
   const response = await fetch(`${API_BASE_URL}/admin/dashboard?${params.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },

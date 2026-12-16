@@ -19,6 +19,7 @@ import {
   type TestModule,
 } from "@/lib/testModules";
 import type { SessionState } from "@/types";
+import { usePartnerPath } from "@/components/partner/usePartner";
 
 /** Matches the card-exit animation in globals.css */
 const EXIT_MS = 420;
@@ -61,6 +62,7 @@ function firstUnansweredIndex(steps: Step[], session: SessionState) {
 }
 
 export default function TestPage() {
+  const partnerPath = usePartnerPath();
   const router = useRouter();
   const { session, hydrated, setModuleResponse, setModuleScores, markCompleted } =
     useSession();
@@ -151,7 +153,7 @@ export default function TestPage() {
     later(() => {
       setModuleScores(module.scoresKey, scores);
       markCompleted();
-      router.push(destination);
+      router.push(partnerPath(destination));
     }, SCORING_PAUSE_MS);
   }
 

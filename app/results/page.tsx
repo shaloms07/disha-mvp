@@ -87,6 +87,7 @@ import {
 import { hasDeepDive, isDeepDiveComplete } from "@/lib/testModules";
 import { moduleFieldsFromServer } from "@/lib/session/sync";
 import type { RiasecType, SessionState } from "@/types";
+import { usePartnerPath } from "@/components/partner/usePartner";
 
 type PaidLevel = Exclude<TierLevel, 0>;
 
@@ -99,6 +100,7 @@ export default function ResultsPage() {
 }
 
 function ResultsPageInner() {
+  const partnerPath = usePartnerPath();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { session, hydrated, updateSession } = useSession();
@@ -298,10 +300,10 @@ function ResultsPageInner() {
           </p>
           {!waitingForLink && (
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/test" size="lg" className="w-full sm:w-auto">
+              <ButtonLink href={partnerPath("/test")} size="lg" className="w-full sm:w-auto">
                 {answered > 0 ? "Resume the test" : "Go to the test"}
               </ButtonLink>
-              <ButtonLink href="/register" variant="quiet" size="lg" className="w-full sm:w-auto">
+              <ButtonLink href={partnerPath("/register")} variant="quiet" size="lg" className="w-full sm:w-auto">
                 Start over
               </ButtonLink>
             </div>
@@ -384,7 +386,7 @@ function ResultsPageInner() {
   function startTests() {
     track("cta_start_tests");
     startDeepDive();
-    router.push("/test");
+    router.push(partnerPath("/test"));
   }
   function careerListTapped() {
     track("cta_career_list_49");
@@ -924,7 +926,7 @@ function ResultsPageInner() {
                       : `Three more quick tests — aptitude, behaviour and motivation. The full report needs all three to explain why each career fits ${name}.`}
                   </p>
                   <ButtonLink
-                    href={deepDiveDone ? "/report-preview" : "/test"}
+                    href={deepDiveDone ? partnerPath("/report-preview") : partnerPath("/test")}
                     variant="accent"
                     size="lg"
                     className="mt-9 w-full sm:w-auto"
@@ -1044,7 +1046,7 @@ function ResultsPageInner() {
           unlockLabel="Continue to the Deep-Dive · free"
           onUnlock={() => {
             startDeepDive();
-            router.push("/test");
+            router.push(partnerPath("/test"));
           }}
           busy={false}
         />

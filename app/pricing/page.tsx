@@ -22,8 +22,10 @@ import {
   tiersForLevel,
   type TierLevel,
 } from "@/lib/pricing";
+import { usePartnerPath } from "@/components/partner/usePartner";
 
 export default function PricingPage() {
+  const partnerPath = usePartnerPath();
   const { session, hydrated, updateSession } = useSession();
 
   const [level, setLevel] = useState<TierLevel>(0);
@@ -212,7 +214,7 @@ export default function PricingPage() {
 
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
             <ButtonLink
-              href="/test"
+              href={partnerPath("/test")}
               variant="accent"
               size="lg"
               className="w-full sm:w-auto"
@@ -220,7 +222,7 @@ export default function PricingPage() {
               Start the Deep-Dive Assessment
             </ButtonLink>
             <ButtonLink
-              href="/results"
+              href={partnerPath("/results")}
               variant="quiet"
               size="lg"
               className="w-full sm:w-auto"

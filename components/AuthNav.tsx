@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { usePartnerPath } from "@/components/partner/usePartner";
 import { getStoredAuthToken } from "@/lib/auth/client";
 
 function subscribe(onChange: () => void) {
@@ -20,9 +21,10 @@ const isSignedInOnServer = () => false;
  */
 export function AuthNav() {
   const signedIn = useSyncExternalStore(subscribe, isSignedIn, isSignedInOnServer);
+  const partnerPath = usePartnerPath();
 
   return (
-    <Link href={signedIn ? "/wards" : "/signin"} className="text-note font-medium text-brand-700 hover:underline">
+    <Link href={partnerPath(signedIn ? "/wards" : "/signin")} className="text-note font-medium text-brand-700 hover:underline">
       {signedIn ? "My wards" : "Sign in"}
     </Link>
   );

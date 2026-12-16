@@ -28,6 +28,7 @@ import {
 } from "@/lib/validation";
 import { moduleFieldsFromServer } from "@/lib/session/sync";
 import type { RegistrationInput, RiasecType, SessionState } from "@/types";
+import { usePartnerPath } from "@/components/partner/usePartner";
 
 export default function ResumePage() {
   return (
@@ -38,6 +39,7 @@ export default function ResumePage() {
 }
 
 function ResumePageInner() {
+  const partnerPath = usePartnerPath();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session, hydrated, updateSession } = useSession();
@@ -214,7 +216,7 @@ function ResumePageInner() {
     }
 
     updateSession({ parentMobile: normalizeMobile(values.parentMobile) });
-    router.push("/test");
+    router.push(partnerPath("/test"));
   }
 
   if (!hydrated) {
@@ -247,11 +249,11 @@ function ResumePageInner() {
             registration below, or sign in if you&apos;ve registered before.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href="/register" size="lg" className="w-full sm:w-auto">
+            <ButtonLink href={partnerPath("/register")} size="lg" className="w-full sm:w-auto">
               Start a new registration
             </ButtonLink>
             <ButtonLink
-              href="/signin"
+              href={partnerPath("/signin")}
               variant="quiet"
               size="lg"
               className="w-full sm:w-auto"
@@ -291,7 +293,7 @@ function ResumePageInner() {
           <Button
             variant="accent"
             size="lg"
-            onClick={() => router.push("/test")}
+            onClick={() => router.push(partnerPath("/test"))}
             className="mt-10 w-full"
           >
             Start the test

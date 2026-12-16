@@ -12,6 +12,8 @@ import { clearStoredAuthToken, getStoredAuthToken } from "@/lib/auth/client";
 import { useSession } from "@/lib/context/SessionContext";
 import { clampTierLevel, levelForTiers, tiersForLevel } from "@/lib/pricing";
 import type { RiasecType } from "@/types";
+import { usePartnerPath } from "@/components/partner/usePartner";
+import { currentPartner, withPartnerPrefix } from "@/lib/partners";
 
 const STATUS_LABELS: Record<WardSummary["status"], string> = {
   REGISTERED: "Not started",
@@ -21,6 +23,7 @@ const STATUS_LABELS: Record<WardSummary["status"], string> = {
 };
 
 export default function WardsPage() {
+  const partnerPath = usePartnerPath();
   const router = useRouter();
   const { session, updateSession } = useSession();
 
@@ -32,7 +35,7 @@ export default function WardsPage() {
   const load = useCallback(async () => {
     const token = getStoredAuthToken();
     if (!token) {
-      router.replace("/signin");
+      router.replace(withPartnerPrefix("/signin", currentPartner()));
       return;
     }
     try {
@@ -40,7 +43,7 @@ export default function WardsPage() {
     } catch (error) {
       if (error instanceof AuthExpiredError) {
         clearStoredAuthToken();
-        router.replace("/signin");
+        router.replace(withPartnerPrefix("/signin", currentPartner()));
         return;
       }
       setLoadError(error instanceof Error ? error.message : "Could not load your wards.");
@@ -93,7 +96,7 @@ export default function WardsPage() {
           Math.max(levelForTiers(session.selectedTiers), clampTierLevel(server.purchasedTierLevel)) as 0 | 1 | 2 | 3 | 4,
         ),
       });
-      router.push("/results");
+      router.push(partnerPath("/results"));
     } catch {
       setLoadError("Could not open that result. Please try again.");
     } finally {
@@ -178,7 +181,7 @@ export default function WardsPage() {
                     View results
                   </Button>
                 ) : (
-                  <ButtonLink href={`/resume?t=${ward.sessionToken}`}>
+                  <ButtonLink href={partnerPath(`/resume?t=${ward.sessionToken}`)}>
                     Resume RIASEC test (question {ward.answeredCount + 1} of {ward.totalQuestions})
                   </ButtonLink>
                 )}
@@ -188,7 +191,7 @@ export default function WardsPage() {
         </div>
 
         <div className="mt-10 border-t border-hairline pt-8">
-          <ButtonLink href="/register" variant="secondary">
+          <ButtonLink href={partnerPath("/register")} variant="secondary">
             Register a new ward
           </ButtonLink>
         </div>

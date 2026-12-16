@@ -11,10 +11,12 @@ import {
   resolveSchoolCode,
   schoolTestLink,
 } from "@/lib/school/schoolCode";
+import { usePartnerPath } from "@/components/partner/usePartner";
 
 type CopyState = "idle" | "copied" | "failed";
 
 export default function LinkPage() {
+  const partnerPath = usePartnerPath();
   const { session, hydrated } = useSession();
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,7 +68,7 @@ export default function LinkPage() {
             generate one.
           </p>
           <ButtonLink
-            href="/register"
+            href={partnerPath("/register")}
             size="lg"
             className="mt-9 w-full sm:w-auto"
           >
@@ -143,7 +145,7 @@ export default function LinkPage() {
               {copyState === "copied" ? "Copied" : "Copy link"}
             </Button>
             <ButtonLink
-              href="/resume"
+              href={partnerPath("/resume")}
               variant="quiet"
               className="w-full sm:w-auto"
             >

@@ -13,6 +13,7 @@ import { fetchSessionByToken } from "@/lib/api/realSession";
 import { setStoredAuthToken, setStoredParentIdentity } from "@/lib/auth/client";
 import { useResendCooldown } from "@/lib/useResendCooldown";
 import { formatMobile, isValidMobile, normalizeMobile } from "@/lib/validation";
+import { usePartnerPath } from "@/components/partner/usePartner";
 
 /**
  * Sign in with mobile + OTP to see every ward registered on that number
@@ -21,6 +22,7 @@ import { formatMobile, isValidMobile, normalizeMobile } from "@/lib/validation";
  * mobile field.
  */
 export default function SignInPage() {
+  const partnerPath = usePartnerPath();
   const router = useRouter();
 
   const [mobile, setMobile] = useState("");
@@ -90,7 +92,7 @@ export default function SignInPage() {
         }
       }
 
-      router.push("/wards");
+      router.push(partnerPath("/wards"));
     } catch (error) {
       setOtpError(error instanceof Error ? error.message : "Could not verify the code. Please try again.");
     } finally {
@@ -218,7 +220,7 @@ export default function SignInPage() {
 
         <p className="mt-6 text-note text-text-muted">
           Haven&apos;t registered yet?{" "}
-          <Link href="/register" className="text-brand-700 underline">
+          <Link href={partnerPath("/register")} className="text-brand-700 underline">
             Start a new test
           </Link>
           .

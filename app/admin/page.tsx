@@ -7,6 +7,7 @@ import { useAdminAuth } from "@/components/admin/AdminAuthGate";
 import { LeadList, SORT_OPTIONS, SortArrows, type LeadSort } from "@/components/admin/LeadList";
 import { AdminAuthError, fetchAdminDashboard, type AdminDashboard, type AdminSortKey } from "@/lib/api/admin";
 import { cn } from "@/lib/cn";
+import { PARTNERS } from "@/lib/partners";
 
 const NAV = [
   { href: "/admin", label: "Leads" },
@@ -22,7 +23,16 @@ interface Filters {
   sort: LeadSort;
   from: string;
   to: string;
+  /** "" for everyone, a partner school's id (lib/partners.ts), or "none" */
+  partner: string;
 }
+
+/** The School filter: everyone, one partner school's students, or the rest */
+const PARTNER_FILTERS: { value: string; label: string }[] = [
+  { value: "", label: "All" },
+  ...Object.values(PARTNERS).map((p) => ({ value: p.id, label: p.shortName })),
+  { value: "none", label: "Others" },
+];
 
 /** A day in India time, as YYYY-MM-DD - today, or offsetDays from it */
 function istToday(offsetDays = 0): string {
@@ -56,8 +66,9 @@ export default function AdminDashboardPage() {
     sort: { key: "joined", dir: "desc" },
     from: "",
     to: "",
+    partner: "",
   });
-  const { page, includeTest: showTest, sort, from, to } = filters;
+  const { page, includeTest: showTest, sort, from, to, partner } = filters;
 
   const load = useCallback(
     async (next: Filters) => {
@@ -72,6 +83,7 @@ export default function AdminDashboardPage() {
           dir: next.sort.dir,
           from: next.from || undefined,
           to: next.to || undefined,
+          partner: next.partner || undefined,
         });
         setData(dashboard);
       } catch (err) {
@@ -249,7 +261,23 @@ export default function AdminDashboardPage() {
           </div>
         </form>
 
-        <div className="flex items-center justify-between gap-4 sm:justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:justify-end">
+          <div role="group" aria-label="School" className="flex items-center rounded-xl border border-hairline bg-surface p-0.5">
+            {PARTNER_FILTERS.map((option) => (
+              <button
+                key={option.value || "all"}
+                type="button"
+                aria-pressed={partner === option.value}
+                onClick={() => update({ partner: option.value })}
+                className={cn(
+                  "h-8 rounded-lg px-3 text-note font-medium",
+                  partner === option.value ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-sunk hover:text-text",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
           <p className="text-note text-text-secondary" aria-live="polite">
             {loading ? "Loading…" : data ? `${data.total} lead${data.total === 1 ? "" : "s"}` : ""}
           </p>

@@ -8,7 +8,7 @@ import { ButtonLink } from "@/components/ui/Button";
  * traffic arrives on a phone and the hero's own buttons go out of view
  * quickly). Hidden on sm+ where the hero's buttons stay reachable without it.
  */
-export function StickyStartTestBar() {
+export function StickyStartTestBar({ href = "/register" }: { href?: string }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function StickyStartTestBar() {
       style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
     >
       <ButtonLink
-        href="/register"
+        href={href}
         variant="accent"
         size="lg"
         className="w-full justify-center"

@@ -16,6 +16,7 @@
 
 import type { CareerSummaryResponse } from "@/lib/careerSummary";
 import type { DeviceRole, ExitPromptAnswer, FunnelEventName, PlanKey } from "@/lib/funnelEvents";
+import { currentPartner } from "@/lib/partners";
 import { getStoredUtm } from "@/lib/utm";
 import type { PreferredTime } from "@/lib/callbackShared";
 import type { RegistrationInput } from "@/types";
@@ -80,6 +81,9 @@ export async function registerSession(
       consentGiven: Boolean(consentGiven),
       whatsappOptIn: Boolean(whatsappOptIn),
       ...getStoredUtm(),
+      // Registering on a partner school's pages (/mems/register) tags the
+      // session as that school's (lib/partners.ts)
+      partner: currentPartner()?.id,
     }),
   });
   return parseJsonOrThrow(response, "Registration failed. Please try again.");

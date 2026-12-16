@@ -12,6 +12,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { generateSessionToken } from "@/lib/session/token";
+import { PARTNER_IDS, type PartnerId } from "@/lib/partners";
 import { resolveSchoolCode, schoolContextFromCode } from "@/lib/school/schoolCode";
 import { hasErrors, normalizeMobile, validateRegistration } from "@/lib/validation";
 import { resolveOptionalAuth } from "@/lib/auth/middleware";
@@ -47,6 +48,9 @@ const REGISTER_BODY_SCHEMA = z.object({
   // Consent for marketing-kind WhatsApp sends (lib/whatsapp/journey.ts) -
   // separate from consentGiven, which is the assessment consent above.
   whatsappOptIn: z.boolean().optional().default(false),
+  // A partner school's co-branded pages this parent registered through
+  // (lib/partners.ts) - only a known partner id is kept.
+  partner: z.enum(PARTNER_IDS as [PartnerId, ...PartnerId[]]).optional(),
 });
 
 export const registerRouter = Router();
@@ -58,7 +62,7 @@ registerRouter.post("/register", async (req, res) => {
     return;
   }
 
-  const { utmSource, utmMedium, utmCampaign, utmContent, utmTerm, consentGiven, referredByCode, whatsappOptIn, ...values } =
+  const { utmSource, utmMedium, utmCampaign, utmContent, utmTerm, consentGiven, referredByCode, whatsappOptIn, partner, ...values } =
     parsed.data;
 
   // A signed-in caller's parent name/mobile are already on file - checked
@@ -169,6 +173,7 @@ registerRouter.post("/register", async (req, res) => {
       utmCampaign,
       utmContent,
       utmTerm,
+      partner,
       referredByCode: referrerSession ? normalizedReferredByCode : undefined,
       whatsappOptIn,
       whatsappOptInAt: whatsappOptIn ? new Date() : undefined,

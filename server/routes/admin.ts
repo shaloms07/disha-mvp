@@ -18,6 +18,7 @@ import { sendCounsellorConfirmedMessage } from "@/lib/whatsapp/journeyMessages";
 import { getWhatsAppProvider } from "@/lib/whatsapp/provider";
 import { normalizeMobile } from "@/lib/validation";
 import { isTestRecord, realSessionWhere } from "@/lib/admin/testRecords";
+import { isPartnerId } from "@/lib/partners";
 import { DEEP_DIVE_MODULES } from "@/lib/testModules";
 import type { RiasecType } from "@/types";
 
@@ -63,6 +64,9 @@ const QUERY_SCHEMA = z.object({
   /** Registered between these days (YYYY-MM-DD, India time), both inclusive */
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** A partner school's id (lib/partners.ts) for only its students, "none"
+   *  for everyone else; left out for all */
+  partner: z.string().optional(),
 });
 
 /** The start of a day in India time, as an instant */
@@ -82,6 +86,12 @@ adminRouter.get("/admin/dashboard", requireAdminAuth, async (req, res) => {
 
   const includeTest = parsed.data.includeTest === "1";
   const { sort = "joined", dir = "desc", from, to } = parsed.data;
+  const partnerFilter: Prisma.AssessmentSessionWhereInput =
+    parsed.data.partner === "none"
+      ? { partner: null }
+      : isPartnerId(parsed.data.partner)
+        ? { partner: parsed.data.partner }
+        : {};
 
   // Test records are left out of the numbers and the table unless asked for;
   // a date range narrows both too.
@@ -94,7 +104,9 @@ adminRouter.get("/admin/dashboard", requireAdminAuth, async (req, res) => {
           },
         }
       : {};
-  const scope: Prisma.AssessmentSessionWhereInput = { AND: [includeTest ? {} : realSessionWhere(), range] };
+  const scope: Prisma.AssessmentSessionWhereInput = {
+    AND: [includeTest ? {} : realSessionWhere(), range, partnerFilter],
+  };
   const orderBy: Prisma.AssessmentSessionOrderByWithRelationInput[] =
     sort === "student"
       ? [{ child: { name: dir } }, { createdAt: "desc" }]
@@ -117,7 +129,7 @@ adminRouter.get("/admin/dashboard", requireAdminAuth, async (req, res) => {
 
   const [totalParents, totalSessions, completedSessions, matchingTotal, sessions] = await Promise.all([
     // Without test records, a parent counts once they have a real session
-    includeTest && !from && !to
+    includeTest && !from && !to && !parsed.data.partner
       ? prisma.parent.count()
       : prisma.parent.count({ where: { sessions: { some: scope } } }),
     prisma.assessmentSession.count({ where: scope }),
@@ -187,6 +199,7 @@ adminRouter.get("/admin/dashboard", requireAdminAuth, async (req, res) => {
           utmContent: session.utmContent,
           utmTerm: session.utmTerm,
           viaInvite: Boolean(session.referredByCode),
+          partner: session.partner,
         },
         isTest: isTestRecord({
           parentMobile: session.parent.mobile,
@@ -298,6 +311,7 @@ adminRouter.get("/admin/sessions/:token", requireAdminAuth, async (req, res) => 
       content: session.utmContent ?? undefined,
       term: session.utmTerm ?? undefined,
     },
+    partner: session.partner ?? undefined,
     reminders: {
       sent2h: session.reminder2hSentAt?.toISOString(),
       sent24h: session.reminder24hSentAt?.toISOString(),

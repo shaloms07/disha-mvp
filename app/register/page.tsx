@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ConsentCheckbox } from "@/components/ConsentCheckbox";
 import { SiteFooter } from "@/components/SiteFooter";
-import { Wordmark } from "@/components/Wordmark";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { OtherClassNote } from "@/components/OtherClassNote";
 import { Card } from "@/components/ui/Card";
@@ -35,6 +34,8 @@ import {
   type RegistrationErrors,
 } from "@/lib/validation";
 import type { RegistrationInput } from "@/types";
+import { BrandLockup } from "@/components/partner/BrandLockup";
+import { usePartner, usePartnerPath } from "@/components/partner/usePartner";
 
 /**
  * Options for the optional "what do you have in mind for your child" field.
@@ -79,6 +80,8 @@ const STEPS = [
 type Step = "class" | "details" | "otp" | "delivery";
 
 export default function RegisterPage() {
+  const partnerPath = usePartnerPath();
+  const partner = usePartner();
   const router = useRouter();
   const { session, hydrated, updateSession, startFreshRegistration } =
     useSession();
@@ -345,13 +348,14 @@ export default function RegisterPage() {
         <section className="grain relative bg-ink-deep text-white">
           <div className="relative z-10 mx-auto w-full max-w-6xl px-6">
             <div className="flex items-center justify-between gap-4 py-6">
-              <Link href="/">
-                <Wordmark onDark />
+              <Link href={partnerPath("/")}>
+                <BrandLockup partner={partner} onDark />
               </Link>
               <ButtonLink
-                href={signedInAs ? "/wards" : "/signin"}
+                href={partnerPath(signedInAs ? "/wards" : "/signin")}
                 variant="quietOnDark"
                 size="sm"
+                className="shrink-0 whitespace-nowrap"
               >
                 {signedInAs ? "My wards" : "Sign in"}
               </ButtonLink>
@@ -360,6 +364,11 @@ export default function RegisterPage() {
             <div className="grid gap-10 pt-6 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-16 lg:pt-14">
               <div className="lg:pt-8">
                 <SpectrumRule className="w-24" />
+                {partner && (
+                  <p className="mt-6 text-note font-medium uppercase tracking-wide text-on-dark/70">
+                    In partnership with {partner.name}, {partner.city}
+                  </p>
+                )}
                 <h1 className="mt-7 text-h1 font-semibold text-white sm:text-display">
                   {signedInAs
                     ? "Register another ward"
@@ -544,7 +553,7 @@ export default function RegisterPage() {
                             <p className="text-note text-err-700">{submitError}</p>
                             {alreadyRegistered && (
                               <ButtonLink
-                                href="/signin"
+                                href={partnerPath("/signin")}
                                 variant="secondary"
                                 size="sm"
                                 className="mt-3 w-full"
@@ -573,7 +582,7 @@ export default function RegisterPage() {
                         {!signedInAs && (
                           <p className="mt-3 text-center text-note text-text-secondary">
                             Already registered?{" "}
-                            <Link href="/signin" className="font-medium text-brand-700 underline">
+                            <Link href={partnerPath("/signin")} className="font-medium text-brand-700 underline">
                               Sign in
                             </Link>
                           </p>
@@ -678,14 +687,14 @@ export default function RegisterPage() {
                         phone — or you can send the link for later.
                       </p>
                       <div className="mt-6 flex flex-col gap-3">
-                        <Button size="lg" className="w-full" onClick={() => router.push("/test")}>
+                        <Button size="lg" className="w-full" onClick={() => router.push(partnerPath("/test"))}>
                           Open the test on this device
                         </Button>
                         <Button
                           variant="secondary"
                           size="lg"
                           className="w-full"
-                          onClick={() => router.push("/link")}
+                          onClick={() => router.push(partnerPath("/link"))}
                         >
                           Send the test link to my child
                         </Button>

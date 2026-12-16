@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { DEEP_DIVE_MODULES, responsesFor } from "@/lib/testModules";
 import type { SessionState } from "@/types";
+import { usePartnerPath } from "@/components/partner/usePartner";
 
 /**
  * The snapshot page's one main next step: the Deep-Dive's three tests, free
@@ -33,6 +34,7 @@ export function DeepDiveFree({
   /** Sits right under its own intro (WhyDeepDive.tsx) - closer to it */
   afterIntro?: boolean;
 }) {
+  const partnerPath = usePartnerPath();
   const router = useRouter();
   const name = session.childName || "this student";
   const testsDone = DEEP_DIVE_MODULES.filter((m) => Boolean(session[m.scoresKey])).length;
@@ -50,7 +52,7 @@ export function DeepDiveFree({
 
   function start() {
     onStart();
-    router.push("/test");
+    router.push(partnerPath("/test"));
   }
 
   return (
